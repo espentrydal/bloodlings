@@ -1,5 +1,15 @@
 namespace ex
 
+// Functions declare their return type after `->`.
+// The final expression in a block is returned automatically (no `return`
+// keyword or trailing semicolon needed):
+//
+//     fn add_ten(x: u64) -> u64 {
+//         x + 10
+//     }
+//
+// Reference: `blood guide language`
+
 // TODO: Add the missing return type `-> u64` and return `n + 1`.
 fn inc(n: u64) {
     n

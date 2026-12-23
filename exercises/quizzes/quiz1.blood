@@ -1,5 +1,10 @@
 namespace ex
 
+// Quiz 1 combines variables, typed functions, and `if`/`else` expressions.
+// Remember: `if cond { a } else { b }` returns a value directly.
+//
+// Reference: `blood guide language`
+
 // Quiz 1 (adapted from Rustlings):
 // Apples cost 2 each, or 1 each if buying MORE than 40 apples.
 // TODO: Implement `calculate_price_of_apples`.

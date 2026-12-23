@@ -1,5 +1,11 @@
 namespace ex
 
+// `Vec.map` transforms each element using a braced closure `{ x => expr }`:
+//
+//     let plus_one = values.map { x => x + 1 }
+//
+// Reference: `blood guide std`
+
 // TODO: Use `nums.map { x => x * 2 }` to double every element.
 test "vec map" {
     let nums: Vec<u64> = [2, 4, 6]

@@ -1,5 +1,12 @@
 namespace ex
 
+// Use `if expr is .Variant(v)` to test an enum variant and bind its payload
+// in one expression (similar to Rust's `if let`):
+//
+//     if maybe is .Some(v) { v + 1 } else { 0 }
+//
+// Reference: `blood guide language`
+
 // TODO: Use `if x is .Some(v)` to return the contained value, or 0 for `.None`.
 fn value_or_zero(x: Option<u64>) -> u64 {
     0

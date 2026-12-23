@@ -202,8 +202,9 @@ class TestRunnerUnit(unittest.TestCase):
         )
 
     def test_watch_preserves_reset_message_and_handles_list_and_missing_solution(self) -> None:
+        (self.root / "exercises" / "README.md").write_text("# Topic\nSee `blood guide language`.\n", encoding="utf-8")
         (self.root / "solutions" / "ex1.blood").unlink()
-        keys = iter(["s", "l", "l", "x", "q"])
+        keys = iter(["d", "s", "l", "l", "x", "q"])
         prompts = iter(["", "nope"])
         rendered_messages: list[str] = []
 
@@ -230,8 +231,9 @@ class TestRunnerUnit(unittest.TestCase):
             rc = bl.cmd_watch("/fake/blood", self.exercises, manual_run=True)
 
         self.assertEqual(rc, 0)
-        # Initial check + 1 recheck after 'x' (NOT after 's' or 'l' with empty/invalid input)
+        # Initial check + 1 recheck after 'x' (NOT after 'd', 's', or 'l' with empty/invalid input)
         self.assertEqual(check_mock.call_count, 2)
+        self.assertTrue(any("Topic docs (exercises/README.md):" in m for m in rendered_messages))
         self.assertIn("Missing solution file: solutions/ex1.blood", rendered_messages)
         self.assertIn("Unknown exercise: nope", rendered_messages)
         self.assertIn("Reset ex1 (exercises/ex1.blood)", rendered_messages)

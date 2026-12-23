@@ -1,5 +1,11 @@
 namespace ex
 
+// Chain `.filter { x => ... }` and `.map { x => ... }` directly on a `Vec`:
+//
+//     let doubled_small = nums.filter { x => x < 10 }.map { x => x * 2 }
+//
+// Reference: `blood guide std`
+
 // TODO: Keep only positive numbers, then square them.
 test "filter and map" {
     let nums: Vec<i64> = [-2, 0, 3, -1, 4]

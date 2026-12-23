@@ -1,5 +1,13 @@
 namespace ex
 
+// `Option<T>` variants always use leading-dot shorthand: `.Some(v)` and
+// `.None` (never bare `Some`/`None`). Use `??` to supply a fallback:
+//
+//     let maybe: Option<u64> = .Some(7)
+//     let val = maybe ?? 0
+//
+// Reference: `blood guide language`
+
 // TODO: Replace `Some(x)` / `None` with dot shorthand `.Some(x)` / `.None`,
 // and use `??` for the fallback value.
 fn with_default(o: Option<u64>, fallback: u64) -> u64 {

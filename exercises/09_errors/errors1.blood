@@ -1,5 +1,16 @@
 namespace ex
 
+// Functions that can fail declare `fails { ErrType }` after the return type
+// and raise errors with `fail ErrType {}`. Callers propagate with `?` or
+// supply a default with `??`:
+//
+//     fn check(n: u64) -> u64 fails { TooBig } {
+//         if n > 10 { fail TooBig {} }
+//         n
+//     }
+//
+// Reference: `blood guide effects`
+
 @derive(Copy)
 struct DivideByZero {}
 

@@ -1,5 +1,14 @@
 namespace ex
 
+// Blood only supports line comments (`//`) and doc comments (`///`).
+// C/Rust-style block comments are a syntax error by design, so every
+// commented line starts with `//`:
+//
+//     // a single-line comment
+//     /// a documentation comment
+//
+// Reference: `blood guide language`
+
 /* TODO: Blood only allows // and /// comments. Fix this comment. */
 
 test "comments" {

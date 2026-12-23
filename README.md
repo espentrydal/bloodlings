@@ -26,6 +26,7 @@ Interactive, progressive exercises to learn [Blood](https://github.com/anomalyco
 | Key | Action |
 |---|---|
 | `h` | Show hint for the current exercise |
+| `d` | Show topic docs (`README.md`) and `blood guide` reference |
 | `n` | Advance to the next pending exercise |
 | `r` | Rerun the current exercise |
 | `l` | Show exercise list (and optionally jump) |

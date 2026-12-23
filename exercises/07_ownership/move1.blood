@@ -1,5 +1,13 @@
 namespace ex
 
+// A `move` parameter takes ownership, and the caller must write `move` at
+// the call site. After a value is moved, it cannot be used again unless
+// you move a `.clone()` (or read what you need first):
+//
+//     take_owned(move name.clone())
+//
+// Reference: `blood guide ownership`
+
 fn consume(move s: str) -> u64 {
     s.len()
 }

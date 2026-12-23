@@ -1,5 +1,12 @@
 namespace ex
 
+// Parse strings to numbers with `std.num.parse_u64(s)`, which fails on bad
+// input. Combine it with `??` to provide a fallback value:
+//
+//     let n = std.num.parse_u64(input) ?? 0
+//
+// Reference: `blood guide std`
+
 // TODO: Parse `text` as `u64` using `std.num.parse_u64(text) ?? 0`.
 fn parse_or_zero(text: str) -> u64 {
     0

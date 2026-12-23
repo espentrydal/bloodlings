@@ -1,5 +1,12 @@
 namespace ex
 
+// `errdefer expr` works like `defer`, except it runs ONLY when the function
+// exits via a failure (`fail` or `?`), not on normal return:
+//
+//     errdefer rollback(mut state)
+//
+// Reference: `blood guide effects`
+
 @derive(Copy)
 struct Boom {}
 

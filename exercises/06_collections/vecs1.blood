@@ -1,5 +1,13 @@
 namespace ex
 
+// In Blood, length is always a method call `.len()`, never a `.len` field.
+// This applies to `Vec<T>`, slices `[T]`, `str`, and `Map<K, V>`:
+//
+//     let items: Vec<u64> = [1, 2]
+//     let n = items.len()
+//
+// Reference: `blood guide std`
+
 // TODO: Fix the length access (hint: `.len()` is a method in Blood).
 
 test "vec length" {

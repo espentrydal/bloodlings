@@ -6,6 +6,13 @@ pub fn add(a: u64, b: u64) -> u64 {
 
 namespace ex
 
+// Blood has no `use` or `import` statements. Refer to public items in
+// another namespace by their full dotted path:
+//
+//     let sum = mypkg.math.square(5)
+//
+// Reference: `blood guide language`
+
 // TODO: Blood has no `use`/`import` statements. Call `add` with its full namespace path `ex.inner.add`.
 test "namespace path" {
     assert add(20, 22) == 42

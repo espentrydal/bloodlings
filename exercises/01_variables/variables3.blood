@@ -1,5 +1,15 @@
 namespace ex
 
+// Blood's stateful `loop` binds loop variables in the header, updates them
+// with `continue(next_a, next_b)`, and returns a value with `break val`:
+//
+//     let res = loop (k: u64 = 0, total: u64 = 0) {
+//         if k == 3 { break total }
+//         continue(k + 1, total + k)
+//     }
+//
+// Reference: `blood guide language`
+
 // TODO: Complete the stateful loop so `sum_to(5)` returns 1 + 2 + 3 + 4 + 5 = 15.
 fn sum_to(n: u64) -> u64 {
     loop (i: u64 = 1, acc: u64 = 0) {

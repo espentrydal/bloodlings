@@ -1,5 +1,11 @@
 namespace ex
 
+// `Shared<T>` is an atomically reference-counted linear type: the compiler
+// requires you to consume it explicitly instead of silently dropping it.
+// Release it with `std.sync.Shared.release(move handle)` before returning.
+//
+// Reference: `blood guide ownership`
+
 // TODO: `Shared<T>` is linear — release it with `std.sync.Shared.release(move s)`.
 test "shared linear release" {
     let s = std.sync.Shared.new(42u64)

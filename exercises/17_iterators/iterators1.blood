@@ -1,5 +1,12 @@
 namespace ex
 
+// Instead of `.iter()`, Blood collections provide `.filter`, `.map`, and
+// `.fold` directly with braced closures:
+//
+//     let prod = nums.fold(1u64) { acc, x => acc * x }
+//
+// Reference: `blood guide std`
+
 // TODO: Use `nums.fold(0u64) { acc, x => acc + x }` to sum all elements.
 test "vec fold" {
     let nums: Vec<u64> = [1, 2, 3, 4, 5]

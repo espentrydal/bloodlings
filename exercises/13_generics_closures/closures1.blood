@@ -1,5 +1,12 @@
 namespace ex
 
+// Closures in Blood use braces and `=>`: `{ x => condition }`.
+// `Vec.filter` keeps every element where the closure returns `true`:
+//
+//     let big = nums.filter { x => x > 10 }
+//
+// Reference: `blood guide language`
+
 // TODO: Fix the closure predicate so `evens` contains only even numbers.
 test "filter evens" {
     let nums: Vec<u64> = [1, 2, 3, 4, 5, 6]

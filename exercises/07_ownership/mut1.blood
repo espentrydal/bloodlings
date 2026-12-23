@@ -1,5 +1,13 @@
 namespace ex
 
+// Exclusive mutable borrows use `mut` on the parameter AND must repeat
+// `mut` at the call site so mutations are visible when reading code:
+//
+//     fn reset(mut x: u64) { x = 0 }
+//     reset(mut score)
+//
+// Reference: `blood guide ownership`
+
 fn bump(mut n: u64) {
     n += 1
 }

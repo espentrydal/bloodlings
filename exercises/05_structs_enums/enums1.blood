@@ -1,5 +1,16 @@
 namespace ex
 
+// `match` must be exhaustive across all enum variants.
+// Variants use leading-dot shorthand (`.Variant`), and struct-like variants
+// bind their fields inside braces:
+//
+//     match msg {
+//         .Ping => 0,
+//         .Move { dx, dy } => dx + dy,
+//     }
+//
+// Reference: `blood guide language`
+
 @derive(Copy)
 enum Shape {
     Dot,

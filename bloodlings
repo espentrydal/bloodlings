@@ -250,6 +250,15 @@ def print_list(exercises: list[dict], current: str, done: set[str]) -> None:
         print(f"{marker}{idx:2d}. {status} {name} {dim(ex['path'])}")
 
 
+def read_topic_docs(ex: dict) -> str:
+    readme_path = (ROOT / ex["path"]).parent / "README.md"
+    if not readme_path.is_file():
+        return "No topic README found. Run `blood guide list` to see built-in Blood docs."
+    rel = readme_path.relative_to(ROOT)
+    body = readme_path.read_text(encoding="utf-8").strip()
+    return f"Topic docs ({rel}):\n{body}"
+
+
 def render_watch_view(
     ex: dict,
     idx: int,
@@ -273,7 +282,7 @@ def render_watch_view(
         print_failure(ex, output)
     if message:
         print(f"\n{yellow(message)}")
-    keys = "h:hint  n:next  r:rerun  l:list  c:jump  s:solution  x:reset  q:quit"
+    keys = "h:hint  d:docs  n:next  r:rerun  l:list  c:jump  s:solution  x:reset  q:quit"
     print(f"\n{dim(keys)}")
 
 
@@ -347,6 +356,9 @@ def cmd_watch(blood: str, exercises: list[dict], manual_run: bool = False) -> in
                     return 0
                 if key == "h":
                     message = f"Hint: {ex['hint']}"
+                    render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                elif key == "d":
+                    message = read_topic_docs(ex)
                     render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
                 elif key == "r":
                     need_recheck = True

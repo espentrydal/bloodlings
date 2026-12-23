@@ -1,5 +1,12 @@
 namespace ex
 
+// `str` supports fluent chaining of string methods like `.trim()` and
+// `.replace(from, to)`:
+//
+//     let s = raw.trim().replace("foo", "bar")
+//
+// Reference: `blood guide bytes`
+
 // TODO: Trim whitespace and replace "world" with "blood".
 fn clean_greeting(raw: str) -> str {
     raw

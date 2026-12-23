@@ -1,5 +1,12 @@
 namespace ex
 
+// Handle typed failures with `try { ... } catch { ErrType { .. } => val }`.
+// Inside `try`, use `?` to route failures into the `catch` arms:
+//
+//     let v = try { parse_pos(x)? } catch { Invalid { .. } => 1 }
+//
+// Reference: `blood guide effects`
+
 @derive(Copy)
 struct BadInput {}
 

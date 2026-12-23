@@ -1,5 +1,14 @@
 namespace ex
 
+// Create a map with `Map.new()`, add entries with `m.insert(key, val)`,
+// and borrow values without cloning using `m.get_view(key)`:
+//
+//     let scores: Map<str, u64> = Map.new()
+//     scores.insert("ada", 10u64)
+//     let v = scores.get_view("ada") // Option<view u64>
+//
+// Reference: `blood guide std`
+
 // TODO: Insert "blood" -> 1 into the map and verify `get_view` returns `.Some(1)`.
 
 test "map lookup" {

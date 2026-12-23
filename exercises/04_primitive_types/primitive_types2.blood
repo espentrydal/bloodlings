@@ -1,5 +1,13 @@
 namespace ex
 
+// Tuples group fixed heterogeneous values and are indexed with `.0`, `.1`, ...
+// (or destructured with `let (a, b) = t`):
+//
+//     let point: (u64, u64) = (3, 4)
+//     let x = point.0
+//
+// Reference: `blood guide language`
+
 // TODO: Destructure the tuple `pair` or access `pair.0` and `pair.1` to return their sum.
 fn sum_pair(pair: (u64, u64)) -> u64 {
     pair.0

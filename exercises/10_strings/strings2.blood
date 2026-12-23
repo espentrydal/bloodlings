@@ -1,5 +1,12 @@
 namespace ex
 
+// Blood strings support interpolation directly: `$var` for identifiers
+// and `${expr}` for arbitrary expressions:
+//
+//     let msg = "$user has ${count + 1} items"
+//
+// Reference: `blood guide language`
+
 // TODO: Use string interpolation `"$name is ${age + 1} next year"`.
 fn next_year(name: str, age: u64) -> str {
     "$name"

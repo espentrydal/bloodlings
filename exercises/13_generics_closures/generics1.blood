@@ -1,5 +1,13 @@
 namespace ex
 
+// Generic bounds like `<T: Eq>` require the type to implement that trait.
+// Use `@derive(Copy, Eq)` on a struct to generate structural copy and `==`:
+//
+//     @derive(Copy, Eq)
+//     struct Id { num: u64 }
+//
+// Reference: `blood guide language`
+
 // TODO: Derive `Copy` and `Eq` on `Tag` so `==` works in `is_same`.
 struct Tag {
     code: u64,

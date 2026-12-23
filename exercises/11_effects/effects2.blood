@@ -1,5 +1,11 @@
 namespace ex
 
+// `std.sys.MemFs` is an in-memory filesystem service for tests.
+// Wrap code that needs `std.sys.Fs` inside `provide { std.sys.MemFs } { ... }`
+// so tests stay fast, deterministic, and never touch disk.
+//
+// Reference: `blood guide effects`
+
 fn read_greeting() -> str needs { std.sys.Fs } fails { std.sys.IoError, Malformed } {
     std.sys.Fs.read_text("hello.txt")?
 }

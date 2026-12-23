@@ -1,5 +1,14 @@
 namespace ex
 
+// Trait methods declare their receiver explicitly (no implicit `self`),
+// and `impl Trait for Type` provides the concrete method body:
+//
+//     impl Show for Item {
+//         fn show(it: Item) -> str { it.title.clone() }
+//     }
+//
+// Reference: `blood guide language`
+
 trait Label {
     fn label(x: Self) -> str
 }

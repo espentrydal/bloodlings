@@ -1,5 +1,12 @@
 namespace ex
 
+// `race { { ... }, { ... } }` runs branches concurrently and returns the
+// result of whichever branch finishes first, cancelling the rest.
+// Inside `provide { std.tasks.Tasks.Deterministic }`, virtual time makes
+// `std.tasks.sleep(...)` instant and deterministic in tests.
+//
+// Reference: `blood guide concurrency`
+
 // TODO: Fix the sleep durations so "replica" wins the race.
 test "faster replica wins" {
     provide { std.tasks.Tasks.Deterministic } {

@@ -1,5 +1,13 @@
 namespace ex
 
+// Generic structs declare type parameters in angle brackets after the name:
+//
+//     struct Boxed<T> {
+//         item: T,
+//     }
+//
+// Reference: `blood guide language`
+
 // TODO: Make `Wrapper` generic over `<T>` so it can wrap both `u64` and `str`.
 struct Wrapper {
     value: u64,

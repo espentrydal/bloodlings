@@ -1,5 +1,11 @@
 namespace ex
 
+// `if` / `else` is an expression in Blood, so it produces a value directly:
+//
+//     let sign = if x < 0 { -1 } else { 1 }
+//
+// Reference: `blood guide language`
+
 // TODO: Return the larger of `a` and `b` using an `if`/`else` expression.
 fn bigger(a: i64, b: i64) -> i64 {
     a

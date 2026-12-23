@@ -1,6 +1,12 @@
 namespace ex
 
 // Welcome to Bloodlings!
+// Every Blood file begins with a `namespace` declaration, and tests live
+// right next to code in `test "name" { ... }` blocks.
+// In watch mode, press `d` for topic docs, `h` for a hint, or `n` for next.
+//
+// Reference: `blood guide overview`
+
 // This first exercise already passes. Run `./bloodlings` to continue.
 
 test "welcome to bloodlings" {

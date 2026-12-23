@@ -1,5 +1,13 @@
 namespace ex
 
+// Function parameters borrow read-only by default. To mutate a parameter
+// (like pushing into a `Vec`), mark it `mut` in both signature and call:
+//
+//     fn append(mut items: Vec<u64>, v: u64) { items.push(v) }
+//     append(mut list, 9)
+//
+// Reference: `blood guide ownership`
+
 // TODO: Parameters borrow read-only by default. Make `xs` mutable and pass `mut xs`.
 fn add_one(xs: Vec<u64>, val: u64) {
     xs.push(val)

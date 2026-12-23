@@ -1,5 +1,14 @@
 namespace ex
 
+// Every function parameter in Blood must have an explicit type annotation
+// written as `name: Type`:
+//
+//     fn triple(v: u64) -> u64 {
+//         v * 3
+//     }
+//
+// Reference: `blood guide language`
+
 // TODO: Add the type annotation to parameter `n`.
 fn double(n) -> u64 {
     n * 2

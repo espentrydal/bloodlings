@@ -1,5 +1,14 @@
 namespace ex
 
+// Methods in Blood are written as `fn Type.method(param: Type) -> Ret`.
+// There is no implicit `self`; name the receiver parameter explicitly:
+//
+//     fn Box2d.perimeter(b: Box2d) -> u64 {
+//         2 * (b.w + b.h)
+//     }
+//
+// Reference: `blood guide language`
+
 @derive(Copy)
 struct Rect {
     width: u64,

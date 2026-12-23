@@ -1,5 +1,12 @@
 namespace ex
 
+// Struct update syntax `Type { field: new_val, ..other }` creates a new
+// struct with specific fields overridden and the rest taken from `other`:
+//
+//     let staging = Settings { timeout: 5, ..defaults }
+//
+// Reference: `blood guide language`
+
 struct Config {
     host: str,
     port: u64,

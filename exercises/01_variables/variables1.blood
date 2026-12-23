@@ -1,5 +1,14 @@
 namespace ex
 
+// Integer literals in Blood do not default to `i32` like in Rust.
+// Give the compiler a concrete integer type (`u8`..`u64`, `i8`..`i64`)
+// either on the `let` binding or as a literal suffix:
+//
+//     let n: u64 = 10
+//     let n = 10u64
+//
+// Reference: `blood guide language`
+
 // TODO: Add a type annotation or suffix to the integer literal.
 
 test "typed literal" {

@@ -1,5 +1,13 @@
 namespace ex
 
+// In Blood, `let` bindings are mutable by default — there is no `let mut`.
+// You can reassign or update any `let` variable directly:
+//
+//     let total: u64 = 10
+//     total += 5
+//
+// Reference: `blood guide language`
+
 // TODO: In Blood, `let` bindings are mutable by default (there is no `let mut`).
 
 test "default mutability" {

@@ -1,5 +1,13 @@
 namespace ex
 
+// External capabilities are declared with `needs { Service }` after `-> Ret`.
+// Tests supply deterministic implementations with `provide { Impl } { ... }`:
+//
+//     fn now() -> u64 needs { std.sys.Clock } { std.sys.Clock.now() }
+//     provide { std.sys.Clock.Fixed } { assert now() == 0 }
+//
+// Reference: `blood guide effects`
+
 // TODO: Add `needs { std.sys.Clock }` to `timestamp` and provide `std.sys.Clock.Fixed` in the test.
 fn timestamp() -> u64 {
     std.sys.Clock.now()

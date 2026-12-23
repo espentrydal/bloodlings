@@ -1,5 +1,13 @@
 namespace ex
 
+// Booleans have type `bool` with values `true` and `false`.
+// Conditions in `if` / `else if` do not need parentheses:
+//
+//     let active: bool = true
+//     if active { "on" } else { "off" }
+//
+// Reference: `blood guide language`
+
 // TODO: Set `is_evening` so the second branch runs and returns "Good evening!".
 fn greeting(is_morning: bool, is_evening: bool) -> str {
     if is_morning {

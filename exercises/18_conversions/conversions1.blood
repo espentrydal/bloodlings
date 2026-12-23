@@ -1,5 +1,12 @@
 namespace ex
 
+// Blood has no `as` numeric casts. Use explicit conversion methods such as
+// `.to_u64()`, `.to_i64()`, or `.to_u32()`:
+//
+//     let wide: u64 = small.to_u64()
+//
+// Reference: `blood guide std`
+
 // TODO: Blood has no `as` cast. Use `n.to_u64()` instead.
 fn widen(n: u8) -> u64 {
     n as u64

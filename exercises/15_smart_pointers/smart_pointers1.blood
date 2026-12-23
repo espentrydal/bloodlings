@@ -1,5 +1,12 @@
 namespace ex
 
+// Recursive enums in Blood own their children directly (no `Box<T>` needed).
+// Pattern match on `.Cons { head, tail }` and recurse on `tail`:
+//
+//     .Node { val, next } => val + count(next)
+//
+// Reference: `blood guide language`
+
 // Blood recursive enums own their children directly without Box<T>.
 enum List {
     Nil,

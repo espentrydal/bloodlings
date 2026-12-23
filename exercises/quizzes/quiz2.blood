@@ -1,5 +1,13 @@
 namespace ex
 
+// Quiz 2 combines effects (`std.sys.Fs`), fallback defaults (`??`), string
+// trimming (`.trim()`), and parsing (`std.num.parse_u64`):
+//
+//     let raw = std.sys.Fs.read_text(file) ?? ""
+//     let num = std.num.parse_u64(raw.trim()) ?? default_val
+//
+// Reference: `blood guide effects` and `blood guide std`
+
 // Quiz 2 (Blood-specific: effects + errors + parsing):
 // TODO: Read `path` from `std.sys.Fs`, trim whitespace, and parse as `u64` (defaulting to `fallback`).
 fn load_port(path: str, fallback: u64) -> u64 needs { std.sys.Fs } {
