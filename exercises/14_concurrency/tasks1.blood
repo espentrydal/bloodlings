@@ -1,6 +1,6 @@
 namespace ex
 
-// TODO: Provide `std.tasks.Tasks.Deterministic` and fix the sleep durations so "replica" wins the race.
+// TODO: Fix the sleep durations so "replica" wins the race.
 test "faster replica wins" {
     provide { std.tasks.Tasks.Deterministic } {
         let winner = race {

@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blood
+        run: |
+          curl -fsSL https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh | sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Run runner unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Check reference solutions
+        run: ./bloodlings check-solutions
+      - name: Check initial exercise states
+        run: ./bloodlings check-exercises

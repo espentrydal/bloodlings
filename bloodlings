@@ -1,20 +1,74 @@
 #!/usr/bin/env python3
-"""Bloodlings: small, progressive exercises for learning the Blood language."""
+"""Bloodlings: interactive, progressive exercises for learning the Blood language.
 
+Modeled after Rustlings v6, using only the Python standard library.
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import select
 import shutil
 import subprocess
 import sys
+import termios
 import time
+import tty
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "exercises.json"
+STATE_FILE = ROOT / ".bloodlings-state.txt"
 RUN_DIR = ROOT / ".bloodlings-run"
-SRC_DIR = RUN_DIR / "src"
-PKG_FILE = RUN_DIR / "package.blood"
-TARGET_FILE = SRC_DIR / "exercise.blood"
+
+
+class BloodlingsError(Exception):
+    def __init__(self, message: str, exit_code: int = 1) -> None:
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+def use_color() -> bool:
+    return sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
+
+
+def color(text: str, code: str) -> str:
+    if not use_color():
+        return text
+    return f"\033[{code}m{text}\033[0m"
+
+
+def green(text: str) -> str:
+    return color(text, "32")
+
+
+def red(text: str) -> str:
+    return color(text, "31")
+
+
+def yellow(text: str) -> str:
+    return color(text, "33")
+
+
+def cyan(text: str) -> str:
+    return color(text, "36")
+
+
+def bold(text: str) -> str:
+    return color(text, "1")
+
+
+def dim(text: str) -> str:
+    return color(text, "2")
+
+
+def clear_screen() -> None:
+    if sys.stdout.isatty():
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
 
 
 def find_blood() -> str:
@@ -24,8 +78,10 @@ def find_blood() -> str:
     fallback = Path.home() / ".blood" / "bin" / "blood"
     if fallback.is_file() and os.access(fallback, os.X_OK):
         return str(fallback)
-    print("error: 'blood' not found on PATH or at ~/.blood/bin/blood", file=sys.stderr)
-    sys.exit(1)
+    raise BloodlingsError(
+        "error: 'blood' not found on PATH or at ~/.blood/bin/blood",
+        exit_code=1,
+    )
 
 
 def load_exercises() -> list[dict]:
@@ -34,113 +90,428 @@ def load_exercises() -> list[dict]:
     return data["exercises"]
 
 
-def ensure_runner_project() -> None:
-    SRC_DIR.mkdir(parents=True, exist_ok=True)
+def load_state(exercises: list[dict]) -> tuple[str, set[str]]:
+    """Return (current_exercise_name, completed_names)."""
+    valid = {ex["name"] for ex in exercises}
+    default_current = exercises[0]["name"] if exercises else ""
+    if not STATE_FILE.is_file():
+        return default_current, set()
+    lines = [
+        line.strip()
+        for line in STATE_FILE.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("DON'T EDIT")
+    ]
+    if not lines:
+        return default_current, set()
+    current = lines[0] if lines[0] in valid else default_current
+    done = {name for name in lines[1:] if name in valid}
+    return current, done
+
+
+def save_state(current: str, done: set[str], exercises: list[dict]) -> None:
+    ordered_done = [ex["name"] for ex in exercises if ex["name"] in done]
+    content = "DON'T EDIT THIS FILE!\n" + current + "\n" + "\n".join(ordered_done) + "\n"
+    STATE_FILE.write_text(content, encoding="utf-8")
+
+
+def ensure_runner_project(run_dir: Path) -> tuple[Path, Path]:
+    src_dir = run_dir / "src"
+    pkg_file = run_dir / "package.blood"
+    target_file = src_dir / "exercise.blood"
+    src_dir.mkdir(parents=True, exist_ok=True)
     pkg_text = 'Package { name: "bloodlings_ex" }\n'
-    if not PKG_FILE.exists() or PKG_FILE.read_text(encoding="utf-8") != pkg_text:
-        PKG_FILE.write_text(pkg_text, encoding="utf-8")
+    if not pkg_file.exists() or pkg_file.read_text(encoding="utf-8") != pkg_text:
+        pkg_file.write_text(pkg_text, encoding="utf-8")
+    return run_dir, target_file
 
 
-def run_blood_file(blood: str, path: Path, mode: str) -> tuple[bool, str]:
-    """Copy `path` into the isolated runner project and run blood check/test."""
-    ensure_runner_project()
-    shutil.copyfile(path, TARGET_FILE)
-    cmd = [blood, "test"] if mode == "test" else [blood, "check"]
+def rewrite_paths(output: str, real_path: str, run_dir: Path | None = None) -> str:
+    if run_dir is not None:
+        output = output.replace(str(run_dir / "src" / "exercise.blood"), real_path)
+    return output.replace("src/exercise.blood", real_path)
+
+
+def run_blood_file(
+    blood: str, path: Path, mode: str, real_rel: str, slot: str
+) -> tuple[bool, str]:
+    """Run blood test/check/lint inside a per-exercise cached project directory."""
+    run_dir, target_file = ensure_runner_project(RUN_DIR / slot)
+    src_bytes = path.read_bytes()
+    if not target_file.exists() or target_file.read_bytes() != src_bytes:
+        target_file.write_bytes(src_bytes)
+    if mode == "check":
+        cmd = [blood, "check"]
+    elif mode == "lint":
+        cmd = [blood, "lint"]
+    else:
+        cmd = [blood, "test"]
     proc = subprocess.run(
         cmd,
-        cwd=RUN_DIR,
+        cwd=run_dir,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
     )
-    out = proc.stdout.strip()
+    out = rewrite_paths(proc.stdout.strip(), real_rel, run_dir=run_dir)
     return proc.returncode == 0, out
 
 
 def check_one(blood: str, ex: dict, use_solution: bool = False) -> tuple[bool, str]:
     rel = ex["solution"] if use_solution else ex["path"]
+    slot = f"{'solutions' if use_solution else 'exercises'}/{ex['name']}"
     path = ROOT / rel
     if not path.is_file():
         return False, f"missing file: {rel}"
-    return run_blood_file(blood, path, ex.get("mode", "test"))
+    return run_blood_file(blood, path, ex.get("mode", "test"), rel, slot)
+
+
+def parallel_check(
+    blood: str, exercises: list[dict], use_solution: bool = False
+) -> list[tuple[bool, str]]:
+    workers = max(1, min(os.cpu_count() or 4, 8))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(lambda ex: check_one(blood, ex, use_solution=use_solution), exercises))
 
 
 def find_exercise(exercises: list[dict], name: str) -> dict:
     for ex in exercises:
         if ex["name"] == name:
             return ex
-    print(f"error: unknown exercise '{name}'", file=sys.stderr)
-    print("run './bloodlings list' to see available exercises.", file=sys.stderr)
-    sys.exit(2)
+    raise BloodlingsError(
+        f"error: unknown exercise '{name}'\n"
+        "run './bloodlings list' to see available exercises.",
+        exit_code=2,
+    )
+
+
+def find_index(exercises: list[dict], name: str) -> int:
+    for i, ex in enumerate(exercises):
+        if ex["name"] == name:
+            return i
+    return 0
+
+
+def next_pending_name(exercises: list[dict], done: set[str], after_idx: int) -> str | None:
+    total = len(exercises)
+    for offset in range(1, total + 1):
+        cand = exercises[(after_idx + offset) % total]["name"]
+        if cand not in done:
+            return cand
+    return None
+
+
+def progress_bar(done_count: int, total: int, width: int = 30) -> str:
+    if total == 0:
+        return ""
+    filled = int(width * done_count / total)
+    bar = green("█" * filled) + dim("░" * (width - filled))
+    return f"Progress: [{bar}] {done_count}/{total}"
+
+
+def file_mtime(ex: dict) -> float:
+    p = ROOT / ex["path"]
+    try:
+        return p.stat().st_mtime
+    except FileNotFoundError:
+        return -1.0
+
+
+def reset_exercise(ex: dict, done: set[str], exercises: list[dict], current: str) -> tuple[bool, str]:
+    proc = subprocess.run(
+        ["git", "checkout", "HEAD", "--", ex["path"]],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return False, proc.stdout.strip() or "git checkout failed"
+    done.discard(ex["name"])
+    save_state(current, done, exercises)
+    return True, f"Reset {ex['name']} ({ex['path']})"
 
 
 def print_failure(ex: dict, output: str) -> None:
-    print(f"\n[FAIL] {ex['name']} ({ex['path']})")
+    print(f"\n{red('[FAIL]')} {bold(ex['name'])} ({cyan(ex['path'])})")
     if output:
         print(output)
-    print(f"\nHint: ./bloodlings hint {ex['name']}")
 
 
-def cmd_verify(blood: str, exercises: list[dict]) -> int:
-    total = len(exercises)
+def print_list(exercises: list[dict], current: str, done: set[str]) -> None:
+    print(progress_bar(len(done), len(exercises)))
+    print()
     for idx, ex in enumerate(exercises, start=1):
+        is_done = ex["name"] in done
+        is_curr = ex["name"] == current
+        status = green("Done   ") if is_done else yellow("Pending")
+        marker = cyan("> ") if is_curr else "  "
+        padded_name = f"{ex['name']:18s}"
+        name = bold(padded_name) if is_curr else padded_name
+        print(f"{marker}{idx:2d}. {status} {name} {dim(ex['path'])}")
+
+
+def render_watch_view(
+    ex: dict,
+    idx: int,
+    total: int,
+    ok: bool,
+    output: str,
+    done: set[str],
+    manual_run: bool,
+    message: str = "",
+) -> None:
+    clear_screen()
+    mode_tag = " [manual]" if manual_run else ""
+    print(bold("bloodlings") + dim(f"  {idx + 1}/{total}{mode_tag}"))
+    print(progress_bar(len(done), total))
+    print(f"\nCurrent exercise: {bold(ex['name'])}  ({cyan(ex['path'])})")
+    if ok:
+        print(f"\n{green('[PASS]')} {ex['name']} passed! Press {bold('n')} for the next exercise.")
+        if output:
+            print(dim(output))
+    else:
+        print_failure(ex, output)
+    if message:
+        print(f"\n{yellow(message)}")
+    keys = "h:hint  n:next  r:rerun  l:list  c:jump  s:solution  x:reset  q:quit"
+    print(f"\n{dim(keys)}")
+
+
+def read_key_with_timeout(timeout: float) -> str | None:
+    if not sys.stdin.isatty():
+        time.sleep(timeout)
+        return None
+    rlist, _, _ = select.select([sys.stdin], [], [], timeout)
+    if not rlist:
+        return None
+    ch = sys.stdin.read(1)
+    return ch.lower() if ch else None
+
+
+def prompt_line(prompt: str, fd: int, old_term) -> str:
+    termios.tcsetattr(fd, termios.TCSADRAIN, old_term)
+    try:
+        return input(prompt).strip()
+    except (EOFError, KeyboardInterrupt):
+        return ""
+    finally:
+        tty.setcbreak(fd)
+
+
+def cmd_watch(blood: str, exercises: list[dict], manual_run: bool = False) -> int:
+    if not exercises:
+        print("No exercises found in exercises.json.")
+        return 0
+    current, done = load_state(exercises)
+    idx = find_index(exercises, current)
+    total = len(exercises)
+
+    if not sys.stdin.isatty():
+        return cmd_verify(blood, exercises, check_all=False)
+
+    fd = sys.stdin.fileno()
+    old_term = termios.tcgetattr(fd)
+    next_message = ""
+    try:
+        tty.setcbreak(fd)
+        while True:
+            ex = exercises[idx]
+            current = ex["name"]
+            ok, out = check_one(blood, ex)
+            if ok:
+                done.add(current)
+            else:
+                done.discard(current)
+            save_state(current, done, exercises)
+            last_mtime = file_mtime(ex)
+            message = next_message
+            next_message = ""
+            render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+
+            if len(done) == total:
+                print(f"\n{green(bold('Congratulations! All exercises are complete!'))}")
+                return 0
+
+            need_recheck = False
+            while not need_recheck:
+                key = read_key_with_timeout(0.5)
+                if not manual_run and key is None:
+                    curr_mtime = file_mtime(ex)
+                    if curr_mtime != last_mtime:
+                        need_recheck = True
+                    continue
+                if key is None:
+                    continue
+                if key == "q":
+                    print("\nBye! Progress saved to .bloodlings-state.txt.")
+                    return 0
+                if key == "h":
+                    message = f"Hint: {ex['hint']}"
+                    render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                elif key == "r":
+                    need_recheck = True
+                elif key == "n":
+                    nxt = next_pending_name(exercises, done, idx)
+                    if nxt is None:
+                        print(f"\n{green(bold('All exercises are done!'))}")
+                        return 0
+                    idx = find_index(exercises, nxt)
+                    need_recheck = True
+                elif key == "s":
+                    sol_path = ROOT / ex["solution"]
+                    if sol_path.is_file():
+                        sol_text = sol_path.read_text(encoding="utf-8")
+                        message = f"Solution ({ex['solution']}):\n{sol_text.rstrip()}"
+                    else:
+                        message = f"Missing solution file: {ex['solution']}"
+                    render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                elif key == "x":
+                    reset_ok, reset_msg = reset_exercise(ex, done, exercises, current)
+                    next_message = reset_msg if reset_ok else f"Reset failed: {reset_msg}"
+                    need_recheck = True
+                elif key == "l":
+                    clear_screen()
+                    print_list(exercises, current, done)
+                    print(f"\n{dim('Press Enter to return, or type an exercise name to jump:')}")
+                    target = prompt_line("> ", fd, old_term)
+                    if not target:
+                        render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                    else:
+                        matches = [i for i, e in enumerate(exercises) if e["name"] == target]
+                        if matches:
+                            if matches[0] != idx:
+                                idx = matches[0]
+                                need_recheck = True
+                            else:
+                                render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                        else:
+                            message = f"Unknown exercise: {target}"
+                            render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                elif key == "c":
+                    target = prompt_line("\nJump to exercise name: ", fd, old_term)
+                    if target:
+                        matches = [i for i, e in enumerate(exercises) if e["name"] == target]
+                        if matches:
+                            idx = matches[0]
+                            need_recheck = True
+                        else:
+                            message = f"Unknown exercise: {target}"
+                            render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+                    else:
+                        render_watch_view(ex, idx, total, ok, out, done, manual_run, message)
+    except KeyboardInterrupt:
+        print("\nStopped watching. Progress saved to .bloodlings-state.txt.")
+        return 0
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_term)
+
+
+def cmd_verify(blood: str, exercises: list[dict], check_all: bool = False) -> int:
+    current, done = load_state(exercises)
+    total = len(exercises)
+    if check_all:
+        done = set()
+    print(progress_bar(len(done), total))
+    for idx, ex in enumerate(exercises, start=1):
+        name = ex["name"]
+        if not check_all and name in done:
+            print(f"[{idx:2d}/{total}] {green('PASS')}  {name} {dim('(cached)')}")
+            continue
         ok, out = check_one(blood, ex)
         if ok:
-            print(f"[{idx:2d}/{total}] PASS  {ex['name']}")
+            done.add(name)
+            save_state(name, done, exercises)
+            print(f"[{idx:2d}/{total}] {green('PASS')}  {name}")
         else:
-            print(f"[{idx:2d}/{total}] FAIL  {ex['name']}")
+            done.discard(name)
+            save_state(name, done, exercises)
+            print(f"[{idx:2d}/{total}] {red('FAIL')}  {name}")
             print_failure(ex, out)
+            print(f"\nHint: ./bloodlings hint {name}")
             return 1
-    print(f"\nAll {total} exercises passed!")
+    print(f"\n{green(bold(f'All {total} exercises passed!'))}")
     return 0
 
 
 def cmd_run(blood: str, exercises: list[dict], name: str) -> int:
+    current, done = load_state(exercises)
     ex = find_exercise(exercises, name)
     ok, out = check_one(blood, ex)
     if ok:
-        print(f"[PASS] {ex['name']} ({ex['path']})")
+        done.add(name)
+        save_state(name, done, exercises)
+        print(f"{green('[PASS]')} {ex['name']} ({cyan(ex['path'])})")
         if out:
             print(out)
         return 0
+    done.discard(name)
+    save_state(current, done, exercises)
     print_failure(ex, out)
+    print(f"\nHint: ./bloodlings hint {name}")
     return 1
 
 
-def cmd_hint(blood: str, exercises: list[dict], name: str | None) -> int:
+def cmd_hint(exercises: list[dict], name: str | None) -> int:
     if name is not None:
         ex = find_exercise(exercises, name)
-        print(f"{ex['name']}: {ex['hint']}")
+        print(f"{bold(ex['name'])}: {ex['hint']}")
         return 0
-    for ex in exercises:
-        ok, _ = check_one(blood, ex)
-        if not ok:
-            print(f"{ex['name']}: {ex['hint']}")
-            return 0
-    print("All exercises pass — no hint needed!")
+    current, done = load_state(exercises)
+    ex = find_exercise(exercises, current)
+    if ex["name"] not in done:
+        print(f"{bold(ex['name'])}: {ex['hint']}")
+        return 0
+    nxt = next_pending_name(exercises, done, find_index(exercises, current))
+    if nxt is None:
+        print("All exercises pass — no hint needed!")
+        return 0
+    target = find_exercise(exercises, nxt)
+    print(f"{bold(target['name'])}: {target['hint']}")
     return 0
 
 
-def cmd_list(blood: str, exercises: list[dict]) -> int:
-    for ex in exercises:
-        ok, _ = check_one(blood, ex)
-        status = "Done" if ok else "Pending"
-        print(f"{status:8s} {ex['name']:14s} {ex['path']}")
+def cmd_list(blood: str | None, exercises: list[dict], refresh: bool = False) -> int:
+    current, done = load_state(exercises)
+    if refresh:
+        assert blood is not None
+        results = parallel_check(blood, exercises, use_solution=False)
+        done = {ex["name"] for ex, (ok, _) in zip(exercises, results) if ok}
+        save_state(current, done, exercises)
+    print_list(exercises, current, done)
+    return 0
+
+
+def cmd_reset(exercises: list[dict], name: str) -> int:
+    current, done = load_state(exercises)
+    ex = find_exercise(exercises, name)
+    ok, msg = reset_exercise(ex, done, exercises, current)
+    print(msg)
+    return 0 if ok else 1
+
+
+def cmd_jump(exercises: list[dict], name: str) -> int:
+    _, done = load_state(exercises)
+    ex = find_exercise(exercises, name)
+    save_state(ex["name"], done, exercises)
+    print(f"Current exercise set to {bold(ex['name'])} ({cyan(ex['path'])})")
     return 0
 
 
 def cmd_solution(exercises: list[dict], name: str) -> int:
     ex = find_exercise(exercises, name)
     sol_path = ROOT / ex["solution"]
+    if not sol_path.is_file():
+        print(f"error: missing solution file: {ex['solution']}", file=sys.stderr)
+        return 1
     print(sol_path.read_text(encoding="utf-8"), end="")
     return 0
 
 
 def cmd_check_solutions(blood: str, exercises: list[dict]) -> int:
+    results = parallel_check(blood, exercises, use_solution=True)
     failures = 0
-    for idx, ex in enumerate(exercises, start=1):
-        ok, out = check_one(blood, ex, use_solution=True)
-        tag = "PASS" if ok else "FAIL"
+    for idx, (ex, (ok, out)) in enumerate(zip(exercises, results), start=1):
+        tag = green("PASS") if ok else red("FAIL")
         print(f"[{idx:2d}/{len(exercises)}] {tag}  solution:{ex['name']}")
         if not ok:
             failures += 1
@@ -150,90 +521,109 @@ def cmd_check_solutions(blood: str, exercises: list[dict]) -> int:
 
 def cmd_check_exercises(blood: str, exercises: list[dict]) -> int:
     """Confirm intro1 passes and every other exercise fails initially."""
+    results = parallel_check(blood, exercises, use_solution=False)
     unexpected = 0
-    for idx, ex in enumerate(exercises, start=1):
-        ok, _ = check_one(blood, ex, use_solution=False)
+    for idx, (ex, (ok, _)) in enumerate(zip(exercises, results), start=1):
         expect_pass = bool(ex.get("starts_passing", False))
         good = ok == expect_pass
-        label = "OK" if good else "UNEXPECTED"
+        label = green("OK        ") if good else red("UNEXPECTED")
         state = "pass" if ok else "fail"
-        print(f"[{idx:2d}/{len(exercises)}] {label:10s} {ex['name']:14s} (got {state})")
+        print(f"[{idx:2d}/{len(exercises)}] {label} {ex['name']:18s} (got {state})")
         if not good:
             unexpected += 1
     return 1 if unexpected else 0
 
 
-def snapshot_mtimes(exercises: list[dict]) -> dict[str, float]:
-    mtimes: dict[str, float] = {}
-    for ex in exercises:
-        p = ROOT / ex["path"]
-        try:
-            mtimes[ex["path"]] = p.stat().st_mtime
-        except FileNotFoundError:
-            mtimes[ex["path"]] = -1.0
-    return mtimes
-
-
-def cmd_watch(blood: str, exercises: list[dict]) -> int:
-    print("Watching exercises/ for changes (Ctrl-C to stop)...")
-    prev = snapshot_mtimes(exercises)
-    rc = cmd_verify(blood, exercises)
-    if rc == 0:
-        return 0
-    try:
-        while True:
-            time.sleep(0.5)
-            curr = snapshot_mtimes(exercises)
-            if curr != prev:
-                prev = curr
-                print("\n--- Re-checking ---")
-                if cmd_verify(blood, exercises) == 0:
-                    return 0
-    except KeyboardInterrupt:
-        print("\nStopped watching.")
-        return 0
-
-
-def usage() -> None:
-    print(
-        "usage: ./bloodlings [command] [args]\n"
-        "\n"
-        "commands:\n"
-        "  verify             Check exercises in order (default)\n"
-        "  watch              Re-run verify whenever an exercise changes\n"
-        "  run <name>         Check a single exercise\n"
-        "  hint [name]        Show hint for an exercise (or first failing)\n"
-        "  list               List all exercises and their status\n"
-        "  solution <name>    Print the reference solution\n"
-        "  check-solutions    Verify every reference solution passes\n"
-        "  check-exercises    Verify initial pass/fail state of exercises\n"
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="./bloodlings",
+        description="Interactive, progressive exercises for learning the Blood language.",
     )
+    parser.add_argument(
+        "--manual-run",
+        action="store_true",
+        help="Disable auto-rerun in default watch mode; press 'r' to rerun.",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    p_watch = sub.add_parser("watch", help="Watch the current exercise for changes")
+    p_watch.add_argument(
+        "--manual-run",
+        action="store_true",
+        help="Disable auto-rerun; press 'r' to rerun",
+    )
+
+    p_verify = sub.add_parser("verify", help="Check exercises in order (uses .bloodlings-state.txt)")
+    p_verify.add_argument("--all", action="store_true", help="Re-check all exercises, ignoring cached state")
+
+    p_run = sub.add_parser("run", help="Check a single exercise")
+    p_run.add_argument("name", help="Exercise name")
+
+    p_hint = sub.add_parser("hint", help="Show hint for current (or named) exercise")
+    p_hint.add_argument("name", nargs="?", default=None, help="Optional exercise name")
+
+    p_list = sub.add_parser("list", help="List all exercises with progress bar")
+    p_list.add_argument("--refresh", action="store_true", help="Re-check all exercises to refresh state")
+
+    p_jump = sub.add_parser("jump", help="Set the current exercise in state")
+    p_jump.add_argument("name", help="Exercise name")
+
+    p_reset = sub.add_parser("reset", help="Revert an exercise to its original template (git)")
+    p_reset.add_argument("name", help="Exercise name")
+
+    p_sol = sub.add_parser("solution", help="Print the reference solution")
+    p_sol.add_argument("name", help="Exercise name")
+
+    sub.add_parser("check-solutions", help="Verify every reference solution passes")
+    sub.add_parser("check-exercises", help="Verify initial pass/fail state of exercises")
+    sub.add_parser("help", help="Show this help message")
+    return parser
 
 
 def main(argv: list[str]) -> int:
-    blood = find_blood()
-    exercises = load_exercises()
-    if len(argv) < 2 or argv[1] == "verify":
-        return cmd_verify(blood, exercises)
-    cmd = argv[1]
-    if cmd == "watch":
-        return cmd_watch(blood, exercises)
-    if cmd == "list":
-        return cmd_list(blood, exercises)
-    if cmd == "check-solutions":
-        return cmd_check_solutions(blood, exercises)
-    if cmd == "check-exercises":
-        return cmd_check_exercises(blood, exercises)
-    if cmd == "run" and len(argv) == 3:
-        return cmd_run(blood, exercises, argv[2])
-    if cmd == "hint":
-        return cmd_hint(blood, exercises, argv[2] if len(argv) == 3 else None)
-    if cmd == "solution" and len(argv) == 3:
-        return cmd_solution(exercises, argv[2])
-    if cmd in ("-h", "--help", "help"):
-        usage()
+    parser = build_parser()
+    try:
+        ns = parser.parse_args(argv[1:])
+    except SystemExit as exc:
+        return int(exc.code) if isinstance(exc.code, int) else 2
+
+    if ns.command == "help":
+        parser.print_help()
         return 0
-    usage()
+
+    try:
+        exercises = load_exercises()
+        if ns.command is None:
+            blood = find_blood()
+            if sys.stdin.isatty() and sys.stdout.isatty():
+                return cmd_watch(blood, exercises, manual_run=ns.manual_run)
+            return cmd_verify(blood, exercises, check_all=False)
+        if ns.command == "watch":
+            return cmd_watch(find_blood(), exercises, manual_run=ns.manual_run)
+        if ns.command == "verify":
+            return cmd_verify(find_blood(), exercises, check_all=ns.all)
+        if ns.command == "run":
+            return cmd_run(find_blood(), exercises, ns.name)
+        if ns.command == "hint":
+            return cmd_hint(exercises, ns.name)
+        if ns.command == "list":
+            blood = find_blood() if ns.refresh else None
+            return cmd_list(blood, exercises, refresh=ns.refresh)
+        if ns.command == "jump":
+            return cmd_jump(exercises, ns.name)
+        if ns.command == "reset":
+            return cmd_reset(exercises, ns.name)
+        if ns.command == "solution":
+            return cmd_solution(exercises, ns.name)
+        if ns.command == "check-solutions":
+            return cmd_check_solutions(find_blood(), exercises)
+        if ns.command == "check-exercises":
+            return cmd_check_exercises(find_blood(), exercises)
+    except BloodlingsError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+
+    parser.print_help()
     return 2
 
 
