@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Use string interpolation `"$name is ${age + 1} next year"`.
+fn next_year(name: str, age: u64) -> str {
+    "$name"
+}
+
+test "interpolation" {
+    assert next_year("Ada", 30) == "Ada is 31 next year"
+}

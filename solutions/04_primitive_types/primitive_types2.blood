@@ -1,0 +1,10 @@
+namespace ex
+
+fn sum_pair(pair: (u64, u64)) -> u64 {
+    pair.0 + pair.1
+}
+
+test "tuples" {
+    let p: (u64, u64) = (13, 29)
+    assert sum_pair(p) == 42
+}

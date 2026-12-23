@@ -1,0 +1,15 @@
+namespace ex
+
+// Quiz 1 (adapted from Rustlings):
+// Apples cost 2 each, or 1 each if buying MORE than 40 apples.
+// TODO: Implement `calculate_price_of_apples`.
+fn calculate_price_of_apples(qty: u64) -> u64 {
+    0
+}
+
+test "apple prices" {
+    assert calculate_price_of_apples(35) == 70
+    assert calculate_price_of_apples(40) == 80
+    assert calculate_price_of_apples(41) == 41
+    assert calculate_price_of_apples(65) == 65
+}

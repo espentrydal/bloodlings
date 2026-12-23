@@ -1,0 +1,14 @@
+namespace ex
+
+fn consume(move s: str) -> u64 {
+    s.len()
+}
+
+// TODO: `greeting` is moved into `consume`, so using it afterward fails.
+// Pass `greeting.clone()` or save `greeting.len()` before moving.
+test "move and reuse" {
+    let greeting = "hello"
+    let n = consume(move greeting)
+    assert n == 5
+    assert greeting.len() == 5
+}

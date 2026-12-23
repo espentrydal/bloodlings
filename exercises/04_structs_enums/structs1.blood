@@ -1,0 +1,17 @@
+namespace ex
+
+@derive(Copy)
+struct Rect {
+    width: u64,
+    height: u64,
+}
+
+// TODO: Implement `Rect.area` so it returns `r.width * r.height`.
+fn Rect.area(r: Rect) -> u64 {
+    0
+}
+
+test "rect area" {
+    let r = Rect { width: 6, height: 7 }
+    assert r.area() == 42
+}

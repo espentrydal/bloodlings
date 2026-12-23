@@ -1,0 +1,24 @@
+namespace ex
+
+@derive(Copy)
+struct Boom {}
+
+fn mark(mut log: Vec<u64>, code: u64) {
+    log.push(code)
+}
+
+fn maybe_fail(mut log: Vec<u64>, should_fail: bool) fails { Boom } {
+    errdefer mark(mut log, 99)
+    if should_fail { fail Boom {} }
+}
+
+test "errdefer only on failure" {
+    let ok_log: Vec<u64> = []
+    maybe_fail(mut ok_log, false)?
+    assert ok_log.len() == 0
+
+    let err_log: Vec<u64> = []
+    try { maybe_fail(mut err_log, true)? } catch { Boom { .. } => () }
+    assert err_log.len() == 1
+    assert err_log[0] == 99
+}

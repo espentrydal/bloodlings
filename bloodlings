@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Bloodlings: small, progressive exercises for learning the Blood language."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+MANIFEST = ROOT / "exercises.json"
+RUN_DIR = ROOT / ".bloodlings-run"
+SRC_DIR = RUN_DIR / "src"
+PKG_FILE = RUN_DIR / "package.blood"
+TARGET_FILE = SRC_DIR / "exercise.blood"
+
+
+def find_blood() -> str:
+    found = shutil.which("blood")
+    if found:
+        return found
+    fallback = Path.home() / ".blood" / "bin" / "blood"
+    if fallback.is_file() and os.access(fallback, os.X_OK):
+        return str(fallback)
+    print("error: 'blood' not found on PATH or at ~/.blood/bin/blood", file=sys.stderr)
+    sys.exit(1)
+
+
+def load_exercises() -> list[dict]:
+    with MANIFEST.open("r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    return data["exercises"]
+
+
+def ensure_runner_project() -> None:
+    SRC_DIR.mkdir(parents=True, exist_ok=True)
+    pkg_text = 'Package { name: "bloodlings_ex" }\n'
+    if not PKG_FILE.exists() or PKG_FILE.read_text(encoding="utf-8") != pkg_text:
+        PKG_FILE.write_text(pkg_text, encoding="utf-8")
+
+
+def run_blood_file(blood: str, path: Path, mode: str) -> tuple[bool, str]:
+    """Copy `path` into the isolated runner project and run blood check/test."""
+    ensure_runner_project()
+    shutil.copyfile(path, TARGET_FILE)
+    cmd = [blood, "test"] if mode == "test" else [blood, "check"]
+    proc = subprocess.run(
+        cmd,
+        cwd=RUN_DIR,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    out = proc.stdout.strip()
+    return proc.returncode == 0, out
+
+
+def check_one(blood: str, ex: dict, use_solution: bool = False) -> tuple[bool, str]:
+    rel = ex["solution"] if use_solution else ex["path"]
+    path = ROOT / rel
+    if not path.is_file():
+        return False, f"missing file: {rel}"
+    return run_blood_file(blood, path, ex.get("mode", "test"))
+
+
+def find_exercise(exercises: list[dict], name: str) -> dict:
+    for ex in exercises:
+        if ex["name"] == name:
+            return ex
+    print(f"error: unknown exercise '{name}'", file=sys.stderr)
+    print("run './bloodlings list' to see available exercises.", file=sys.stderr)
+    sys.exit(2)
+
+
+def print_failure(ex: dict, output: str) -> None:
+    print(f"\n[FAIL] {ex['name']} ({ex['path']})")
+    if output:
+        print(output)
+    print(f"\nHint: ./bloodlings hint {ex['name']}")
+
+
+def cmd_verify(blood: str, exercises: list[dict]) -> int:
+    total = len(exercises)
+    for idx, ex in enumerate(exercises, start=1):
+        ok, out = check_one(blood, ex)
+        if ok:
+            print(f"[{idx:2d}/{total}] PASS  {ex['name']}")
+        else:
+            print(f"[{idx:2d}/{total}] FAIL  {ex['name']}")
+            print_failure(ex, out)
+            return 1
+    print(f"\nAll {total} exercises passed!")
+    return 0
+
+
+def cmd_run(blood: str, exercises: list[dict], name: str) -> int:
+    ex = find_exercise(exercises, name)
+    ok, out = check_one(blood, ex)
+    if ok:
+        print(f"[PASS] {ex['name']} ({ex['path']})")
+        if out:
+            print(out)
+        return 0
+    print_failure(ex, out)
+    return 1
+
+
+def cmd_hint(blood: str, exercises: list[dict], name: str | None) -> int:
+    if name is not None:
+        ex = find_exercise(exercises, name)
+        print(f"{ex['name']}: {ex['hint']}")
+        return 0
+    for ex in exercises:
+        ok, _ = check_one(blood, ex)
+        if not ok:
+            print(f"{ex['name']}: {ex['hint']}")
+            return 0
+    print("All exercises pass — no hint needed!")
+    return 0
+
+
+def cmd_list(blood: str, exercises: list[dict]) -> int:
+    for ex in exercises:
+        ok, _ = check_one(blood, ex)
+        status = "Done" if ok else "Pending"
+        print(f"{status:8s} {ex['name']:14s} {ex['path']}")
+    return 0
+
+
+def cmd_solution(exercises: list[dict], name: str) -> int:
+    ex = find_exercise(exercises, name)
+    sol_path = ROOT / ex["solution"]
+    print(sol_path.read_text(encoding="utf-8"), end="")
+    return 0
+
+
+def cmd_check_solutions(blood: str, exercises: list[dict]) -> int:
+    failures = 0
+    for idx, ex in enumerate(exercises, start=1):
+        ok, out = check_one(blood, ex, use_solution=True)
+        tag = "PASS" if ok else "FAIL"
+        print(f"[{idx:2d}/{len(exercises)}] {tag}  solution:{ex['name']}")
+        if not ok:
+            failures += 1
+            print(out)
+    return 1 if failures else 0
+
+
+def cmd_check_exercises(blood: str, exercises: list[dict]) -> int:
+    """Confirm intro1 passes and every other exercise fails initially."""
+    unexpected = 0
+    for idx, ex in enumerate(exercises, start=1):
+        ok, _ = check_one(blood, ex, use_solution=False)
+        expect_pass = bool(ex.get("starts_passing", False))
+        good = ok == expect_pass
+        label = "OK" if good else "UNEXPECTED"
+        state = "pass" if ok else "fail"
+        print(f"[{idx:2d}/{len(exercises)}] {label:10s} {ex['name']:14s} (got {state})")
+        if not good:
+            unexpected += 1
+    return 1 if unexpected else 0
+
+
+def snapshot_mtimes(exercises: list[dict]) -> dict[str, float]:
+    mtimes: dict[str, float] = {}
+    for ex in exercises:
+        p = ROOT / ex["path"]
+        try:
+            mtimes[ex["path"]] = p.stat().st_mtime
+        except FileNotFoundError:
+            mtimes[ex["path"]] = -1.0
+    return mtimes
+
+
+def cmd_watch(blood: str, exercises: list[dict]) -> int:
+    print("Watching exercises/ for changes (Ctrl-C to stop)...")
+    prev = snapshot_mtimes(exercises)
+    rc = cmd_verify(blood, exercises)
+    if rc == 0:
+        return 0
+    try:
+        while True:
+            time.sleep(0.5)
+            curr = snapshot_mtimes(exercises)
+            if curr != prev:
+                prev = curr
+                print("\n--- Re-checking ---")
+                if cmd_verify(blood, exercises) == 0:
+                    return 0
+    except KeyboardInterrupt:
+        print("\nStopped watching.")
+        return 0
+
+
+def usage() -> None:
+    print(
+        "usage: ./bloodlings [command] [args]\n"
+        "\n"
+        "commands:\n"
+        "  verify             Check exercises in order (default)\n"
+        "  watch              Re-run verify whenever an exercise changes\n"
+        "  run <name>         Check a single exercise\n"
+        "  hint [name]        Show hint for an exercise (or first failing)\n"
+        "  list               List all exercises and their status\n"
+        "  solution <name>    Print the reference solution\n"
+        "  check-solutions    Verify every reference solution passes\n"
+        "  check-exercises    Verify initial pass/fail state of exercises\n"
+    )
+
+
+def main(argv: list[str]) -> int:
+    blood = find_blood()
+    exercises = load_exercises()
+    if len(argv) < 2 or argv[1] == "verify":
+        return cmd_verify(blood, exercises)
+    cmd = argv[1]
+    if cmd == "watch":
+        return cmd_watch(blood, exercises)
+    if cmd == "list":
+        return cmd_list(blood, exercises)
+    if cmd == "check-solutions":
+        return cmd_check_solutions(blood, exercises)
+    if cmd == "check-exercises":
+        return cmd_check_exercises(blood, exercises)
+    if cmd == "run" and len(argv) == 3:
+        return cmd_run(blood, exercises, argv[2])
+    if cmd == "hint":
+        return cmd_hint(blood, exercises, argv[2] if len(argv) == 3 else None)
+    if cmd == "solution" and len(argv) == 3:
+        return cmd_solution(exercises, argv[2])
+    if cmd in ("-h", "--help", "help"):
+        usage()
+        return 0
+    usage()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

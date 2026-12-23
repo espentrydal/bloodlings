@@ -1,0 +1,11 @@
+namespace ex
+
+fn timestamp() -> u64 needs { std.sys.Clock } {
+    std.sys.Clock.now()
+}
+
+test "fixed clock" {
+    provide { std.sys.Clock.Fixed } {
+        assert timestamp() == 0
+    }
+}

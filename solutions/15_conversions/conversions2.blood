@@ -1,0 +1,10 @@
+namespace ex
+
+fn parse_or_zero(text: str) -> u64 {
+    std.num.parse_u64(text) ?? 0
+}
+
+test "parse u64" {
+    assert parse_or_zero("123") == 123
+    assert parse_or_zero("nope") == 0
+}

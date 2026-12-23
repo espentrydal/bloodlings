@@ -1,0 +1,14 @@
+namespace ex
+
+// TODO: Complete the stateful loop so `sum_to(5)` returns 1 + 2 + 3 + 4 + 5 = 15.
+fn sum_to(n: u64) -> u64 {
+    loop (i: u64 = 1, acc: u64 = 0) {
+        if i > n { break acc }
+        continue(i, acc)
+    }
+}
+
+test "sum with loop" {
+    assert sum_to(5) == 15
+    assert sum_to(0) == 0
+}

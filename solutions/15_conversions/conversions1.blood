@@ -1,0 +1,9 @@
+namespace ex
+
+fn widen(n: u8) -> u64 {
+    n.to_u64()
+}
+
+test "numeric conversion" {
+    assert widen(42u8) == 42u64
+}

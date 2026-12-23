@@ -1,0 +1,12 @@
+namespace ex
+
+fn consume(move s: str) -> u64 {
+    s.len()
+}
+
+test "move and reuse" {
+    let greeting = "hello"
+    let n = consume(move greeting.clone())
+    assert n == 5
+    assert greeting.len() == 5
+}

@@ -1,0 +1,11 @@
+namespace ex
+
+fn bump(mut n: u64) {
+    n += 1
+}
+
+test "mut at call site" {
+    let count: u64 = 10
+    bump(mut count)
+    assert count == 11
+}

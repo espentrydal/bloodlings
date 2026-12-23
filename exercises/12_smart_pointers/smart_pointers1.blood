@@ -1,0 +1,23 @@
+namespace ex
+
+// Blood recursive enums own their children directly without Box<T>.
+enum List {
+    Nil,
+    Cons { head: u64, tail: List },
+}
+
+// TODO: Compute the sum of all nodes in the recursive enum.
+fn list_sum(xs: List) -> u64 {
+    match xs {
+        .Nil => 0,
+        .Cons { head, tail } => head,
+    }
+}
+
+test "recursive enum" {
+    let xs = List.Cons {
+        head: 10,
+        tail: List.Cons { head: 20, tail: List.Cons { head: 12, tail: List.Nil } },
+    }
+    assert list_sum(xs) == 42
+}

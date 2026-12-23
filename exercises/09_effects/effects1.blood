@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Add `needs { std.sys.Clock }` to `timestamp` and provide `std.sys.Clock.Fixed` in the test.
+fn timestamp() -> u64 {
+    std.sys.Clock.now()
+}
+
+test "fixed clock" {
+    assert timestamp() == 0
+}

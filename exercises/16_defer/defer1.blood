@@ -1,0 +1,21 @@
+namespace ex
+
+fn record_cleanup(mut log: Vec<u64>, step: u64) {
+    log.push(step)
+}
+
+// TODO: Use `defer` so cleanup steps run in reverse (LIFO) order after `log.push(1)`.
+fn run_with_defer(mut log: Vec<u64>) {
+    log.push(1)
+    record_cleanup(mut log, 2)
+    record_cleanup(mut log, 3)
+}
+
+test "defer runs LIFO" {
+    let log: Vec<u64> = []
+    run_with_defer(mut log)
+    assert log.len() == 3
+    assert log[0] == 1
+    assert log[1] == 3
+    assert log[2] == 2
+}

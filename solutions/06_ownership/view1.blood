@@ -1,0 +1,11 @@
+namespace ex
+
+fn add_one(mut xs: Vec<u64>, val: u64) {
+    xs.push(val)
+}
+
+test "mutate vec param" {
+    let nums: Vec<u64> = [1, 2]
+    add_one(mut nums, 3)
+    assert nums.len() == 3
+}

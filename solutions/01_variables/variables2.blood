@@ -1,0 +1,7 @@
+namespace ex
+
+test "default mutability" {
+    let count: u64 = 1
+    count += 2
+    assert count == 3
+}

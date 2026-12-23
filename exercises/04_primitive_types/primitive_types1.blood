@@ -1,0 +1,17 @@
+namespace ex
+
+// TODO: Set `is_evening` so the second branch runs and returns "Good evening!".
+fn greeting(is_morning: bool, is_evening: bool) -> str {
+    if is_morning {
+        "Good morning!"
+    } else if is_evening {
+        "Good evening!"
+    } else {
+        "Hello!"
+    }
+}
+
+test "booleans" {
+    let is_evening = false
+    assert greeting(false, is_evening) == "Good evening!"
+}

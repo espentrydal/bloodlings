@@ -1,0 +1,9 @@
+namespace ex
+
+// TODO: Fix the closure predicate so `evens` contains only even numbers.
+test "filter evens" {
+    let nums: Vec<u64> = [1, 2, 3, 4, 5, 6]
+    let evens = nums.filter { x => x % 2 == 1 }
+    assert evens.len() == 3
+    assert evens[0] == 2
+}

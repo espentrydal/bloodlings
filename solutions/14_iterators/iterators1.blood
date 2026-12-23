@@ -1,0 +1,7 @@
+namespace ex
+
+test "vec fold" {
+    let nums: Vec<u64> = [1, 2, 3, 4, 5]
+    let total = nums.fold(0u64) { acc, x => acc + x }
+    assert total == 15
+}

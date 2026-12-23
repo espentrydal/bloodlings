@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Slice `xs` to get `[2, 3, 4]` (indices 1..4).
+test "slices" {
+    let xs: [u64; 5] = [1, 2, 3, 4, 5]
+    let mid: [u64] = xs[0..3]
+    assert mid.len() == 3
+    assert mid[0] == 2
+    assert mid[2] == 4
+}

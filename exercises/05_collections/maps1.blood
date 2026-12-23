@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Insert "blood" -> 1 into the map and verify `get_view` returns `.Some(1)`.
+
+test "map lookup" {
+    let m: Map<str, u64> = Map.new()
+    // Insert "blood" with value 1u64 here.
+    let found = m.get_view("blood")
+    assert found is .Some(v) && v == 1
+}

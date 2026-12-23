@@ -1,0 +1,9 @@
+namespace ex
+
+// TODO: In Blood, `let` bindings are mutable by default (there is no `let mut`).
+
+test "default mutability" {
+    let mut count: u64 = 1
+    count += 2
+    assert count == 3
+}

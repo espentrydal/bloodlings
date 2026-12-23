@@ -1,0 +1,16 @@
+namespace ex
+
+fn greeting(is_morning: bool, is_evening: bool) -> str {
+    if is_morning {
+        "Good morning!"
+    } else if is_evening {
+        "Good evening!"
+    } else {
+        "Hello!"
+    }
+}
+
+test "booleans" {
+    let is_evening = true
+    assert greeting(false, is_evening) == "Good evening!"
+}

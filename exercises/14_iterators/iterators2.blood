@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Keep only positive numbers, then square them.
+test "filter and map" {
+    let nums: Vec<i64> = [-2, 0, 3, -1, 4]
+    let out = nums.filter { x => x < 0 }.map { x => x * x }
+    assert out.len() == 2
+    assert out[0] == 9
+    assert out[1] == 16
+}

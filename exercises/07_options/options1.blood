@@ -1,0 +1,14 @@
+namespace ex
+
+// TODO: Replace `Some(x)` / `None` with dot shorthand `.Some(x)` / `.None`,
+// and use `??` for the fallback value.
+fn with_default(o: Option<u64>, fallback: u64) -> u64 {
+    o ?? fallback
+}
+
+test "option dot shorthand" {
+    let a: Option<u64> = Some(4)
+    let b: Option<u64> = None
+    assert with_default(a, 9) == 4
+    assert with_default(b, 9) == 9
+}

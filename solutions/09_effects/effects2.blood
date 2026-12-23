@@ -1,0 +1,12 @@
+namespace ex
+
+fn read_greeting() -> str needs { std.sys.Fs } fails { std.sys.IoError, Malformed } {
+    std.sys.Fs.read_text("hello.txt")?
+}
+
+test "in-memory fs" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("hello.txt", "hi from memfs")?
+        assert read_greeting()? == "hi from memfs"
+    }
+}

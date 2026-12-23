@@ -1,0 +1,8 @@
+namespace ex
+
+// TODO: Fix the length access (hint: `.len()` is a method in Blood).
+
+test "vec length" {
+    let nums: Vec<u64> = [10, 20, 30]
+    assert nums.len == 3
+}

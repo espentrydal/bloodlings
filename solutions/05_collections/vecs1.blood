@@ -1,0 +1,6 @@
+namespace ex
+
+test "vec length" {
+    let nums: Vec<u64> = [10, 20, 30]
+    assert nums.len() == 3
+}

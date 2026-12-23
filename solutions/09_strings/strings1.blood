@@ -1,0 +1,9 @@
+namespace ex
+
+fn clean_greeting(raw: str) -> str {
+    raw.trim().replace("world", "blood")
+}
+
+test "trim and replace" {
+    assert clean_greeting("  hello world  ") == "hello blood"
+}

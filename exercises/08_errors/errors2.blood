@@ -1,0 +1,19 @@
+namespace ex
+
+@derive(Copy)
+struct BadInput {}
+
+fn positive_only(n: i64) -> i64 fails { BadInput } {
+    if n <= 0 { fail BadInput {} }
+    n
+}
+
+// TODO: Catch `BadInput` with `try { ... } catch { BadInput { .. } => 0 }`.
+fn clamp_positive(n: i64) -> i64 {
+    positive_only(n)?
+}
+
+test "try catch" {
+    assert clamp_positive(5) == 5
+    assert clamp_positive(-3) == 0
+}

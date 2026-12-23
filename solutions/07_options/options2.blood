@@ -1,0 +1,11 @@
+namespace ex
+
+fn double_opt(opt: Option<u64>) -> u64 {
+    let .Some(v) = opt else { return 0 }
+    v * 2
+}
+
+test "let else" {
+    assert double_opt(.Some(6)) == 12
+    assert double_opt(.None) == 0
+}

@@ -1,0 +1,18 @@
+namespace ex
+
+// TODO: Derive `Copy` and `Eq` on `Tag` so `==` works in `is_same`.
+struct Tag {
+    code: u64,
+}
+
+fn is_same<T: Eq>(a: T, b: T) -> bool {
+    a == b
+}
+
+test "derive eq" {
+    let a = Tag { code: 1 }
+    let b = Tag { code: 1 }
+    let c = Tag { code: 2 }
+    assert is_same(a, b)
+    assert !is_same(a, c)
+}

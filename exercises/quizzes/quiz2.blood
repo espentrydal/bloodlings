@@ -1,0 +1,15 @@
+namespace ex
+
+// Quiz 2 (Blood-specific: effects + errors + parsing):
+// TODO: Read `path` from `std.sys.Fs`, trim whitespace, and parse as `u64` (defaulting to `fallback`).
+fn load_port(path: str, fallback: u64) -> u64 needs { std.sys.Fs } {
+    fallback
+}
+
+test "load port from memfs" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("port.txt", "8080\n")?
+        assert load_port("port.txt", 3000) == 8080
+        assert load_port("missing.txt", 3000) == 3000
+    }
+}

@@ -1,0 +1,9 @@
+namespace ex
+
+test "slices" {
+    let xs: [u64; 5] = [1, 2, 3, 4, 5]
+    let mid: [u64] = xs[1..4]
+    assert mid.len() == 3
+    assert mid[0] == 2
+    assert mid[2] == 4
+}

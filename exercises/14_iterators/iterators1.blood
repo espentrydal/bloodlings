@@ -1,0 +1,8 @@
+namespace ex
+
+// TODO: Use `nums.fold(0u64) { acc, x => acc + x }` to sum all elements.
+test "vec fold" {
+    let nums: Vec<u64> = [1, 2, 3, 4, 5]
+    let total = nums.fold(0u64) { acc, x => acc }
+    assert total == 15
+}

@@ -1,0 +1,10 @@
+namespace ex
+
+fn value_or_zero(x: Option<u64>) -> u64 {
+    if x is .Some(v) { v } else { 0 }
+}
+
+test "value or zero" {
+    assert value_or_zero(.Some(9)) == 9
+    assert value_or_zero(.None) == 0
+}

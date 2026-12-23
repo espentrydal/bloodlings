@@ -1,0 +1,13 @@
+namespace ex
+
+// TODO: Make `Wrapper` generic over `<T>` so it can wrap both `u64` and `str`.
+struct Wrapper {
+    value: u64,
+}
+
+test "generic struct" {
+    let a = Wrapper { value: 42u64 }
+    let b = Wrapper { value: "blood" }
+    assert a.value == 42
+    assert b.value == "blood"
+}

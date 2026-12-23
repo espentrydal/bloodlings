@@ -1,0 +1,8 @@
+namespace ex
+
+// TODO: `Shared<T>` is linear — release it with `std.sync.Shared.release(move s)`.
+test "shared linear release" {
+    let s = std.sync.Shared.new(42u64)
+    let got = s.with { v => v }
+    assert got == 42
+}

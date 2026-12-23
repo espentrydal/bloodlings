@@ -1,0 +1,8 @@
+namespace ex
+
+test "map lookup" {
+    let m: Map<str, u64> = Map.new()
+    m.insert("blood", 1u64)
+    let found = m.get_view("blood")
+    assert found is .Some(v) && v == 1
+}

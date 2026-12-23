@@ -1,0 +1,9 @@
+namespace ex
+
+// Welcome to Bloodlings!
+// This first exercise already passes. Run `./bloodlings` to continue.
+
+test "welcome to bloodlings" {
+    let answer: u64 = 42
+    assert answer == 42
+}

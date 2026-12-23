@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Trim whitespace and replace "world" with "blood".
+fn clean_greeting(raw: str) -> str {
+    raw
+}
+
+test "trim and replace" {
+    assert clean_greeting("  hello world  ") == "hello blood"
+}

@@ -1,0 +1,8 @@
+namespace ex
+
+test "shared linear release" {
+    let s = std.sync.Shared.new(42u64)
+    let got = s.with { v => v }
+    std.sync.Shared.release(move s)
+    assert got == 42
+}

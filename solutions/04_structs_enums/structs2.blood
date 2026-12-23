@@ -1,0 +1,15 @@
+namespace ex
+
+struct Config {
+    host: str,
+    port: u64,
+    retries: u64,
+}
+
+test "struct update" {
+    let base = Config { host: "example.com", port: 80, retries: 3 }
+    let prod = Config { port: 443, ..base }
+    assert prod.host == "example.com"
+    assert prod.port == 443
+    assert prod.retries == 3
+}

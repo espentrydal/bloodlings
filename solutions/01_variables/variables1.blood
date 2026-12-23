@@ -1,0 +1,6 @@
+namespace ex
+
+test "typed literal" {
+    let x: u64 = 5
+    assert x == 5u64
+}

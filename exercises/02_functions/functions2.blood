@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Add the type annotation to parameter `n`.
+fn double(n) -> u64 {
+    n * 2
+}
+
+test "double works" {
+    assert double(7) == 14
+}

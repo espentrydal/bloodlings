@@ -1,0 +1,11 @@
+namespace ex
+
+// TODO: Use `if x is .Some(v)` to return the contained value, or 0 for `.None`.
+fn value_or_zero(x: Option<u64>) -> u64 {
+    0
+}
+
+test "value or zero" {
+    assert value_or_zero(.Some(9)) == 9
+    assert value_or_zero(.None) == 0
+}

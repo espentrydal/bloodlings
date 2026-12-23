@@ -1,0 +1,12 @@
+namespace ex
+
+fn calculate_price_of_apples(qty: u64) -> u64 {
+    if qty > 40 { qty } else { qty * 2 }
+}
+
+test "apple prices" {
+    assert calculate_price_of_apples(35) == 70
+    assert calculate_price_of_apples(40) == 80
+    assert calculate_price_of_apples(41) == 41
+    assert calculate_price_of_apples(65) == 65
+}

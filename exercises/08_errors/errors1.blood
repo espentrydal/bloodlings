@@ -1,0 +1,18 @@
+namespace ex
+
+@derive(Copy)
+struct DivideByZero {}
+
+// TODO: Declare `fails { DivideByZero }` after `-> u64`, then fail when `b == 0`.
+fn safe_div(a: u64, b: u64) -> u64 {
+    if b == 0 {
+        fail DivideByZero {}
+    }
+    a / b
+}
+
+test "safe div" {
+    assert safe_div(10, 2)? == 5
+    let fallback = safe_div(10, 0) ?? 99
+    assert fallback == 99
+}

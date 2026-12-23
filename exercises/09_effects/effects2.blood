@@ -1,0 +1,11 @@
+namespace ex
+
+fn read_greeting() -> str needs { std.sys.Fs } fails { std.sys.IoError, Malformed } {
+    std.sys.Fs.read_text("hello.txt")?
+}
+
+// TODO: Wrap this test body in `provide { std.sys.MemFs } { ... }` so it never touches disk.
+test "in-memory fs" {
+    std.sys.write_text("hello.txt", "hi from memfs")?
+    assert read_greeting()? == "hi from memfs"
+}

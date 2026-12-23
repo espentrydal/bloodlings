@@ -1,0 +1,11 @@
+namespace ex
+
+test "faster replica wins" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let winner = race {
+            { std.tasks.sleep(std.time.millis(40))?; "primary" },
+            { std.tasks.sleep(std.time.millis(10))?; "replica" },
+        }
+        assert winner == "replica"
+    }
+}

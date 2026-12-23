@@ -1,0 +1,8 @@
+namespace ex
+
+// TODO: Add a type annotation or suffix to the integer literal.
+
+test "typed literal" {
+    let x = 5
+    assert x == 5
+}

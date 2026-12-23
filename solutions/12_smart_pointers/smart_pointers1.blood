@@ -1,0 +1,21 @@
+namespace ex
+
+enum List {
+    Nil,
+    Cons { head: u64, tail: List },
+}
+
+fn list_sum(xs: List) -> u64 {
+    match xs {
+        .Nil => 0,
+        .Cons { head, tail } => head + list_sum(tail),
+    }
+}
+
+test "recursive enum" {
+    let xs = List.Cons {
+        head: 10,
+        tail: List.Cons { head: 20, tail: List.Cons { head: 12, tail: List.Nil } },
+    }
+    assert list_sum(xs) == 42
+}

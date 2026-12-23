@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Use `nums.map { x => x * 2 }` to double every element.
+test "vec map" {
+    let nums: Vec<u64> = [2, 4, 6]
+    let doubled = nums.map { x => x }
+    assert doubled[0] == 4
+    assert doubled[1] == 8
+    assert doubled[2] == 12
+}

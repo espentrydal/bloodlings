@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Blood has no `as` cast. Use `n.to_u64()` instead.
+fn widen(n: u8) -> u64 {
+    n as u64
+}
+
+test "numeric conversion" {
+    assert widen(42u8) == 42u64
+}

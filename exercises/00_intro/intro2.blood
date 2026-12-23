@@ -1,0 +1,8 @@
+namespace ex
+
+/* TODO: Blood only allows // and /// comments. Fix this comment. */
+
+test "comments" {
+    let msg = "hello, blood"
+    assert msg.len() == 12
+}

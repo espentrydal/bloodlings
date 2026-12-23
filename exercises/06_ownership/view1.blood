@@ -1,0 +1,12 @@
+namespace ex
+
+// TODO: Parameters borrow read-only by default. Make `xs` mutable and pass `mut xs`.
+fn add_one(xs: Vec<u64>, val: u64) {
+    xs.push(val)
+}
+
+test "mutate vec param" {
+    let nums: Vec<u64> = [1, 2]
+    add_one(nums, 3)
+    assert nums.len() == 3
+}

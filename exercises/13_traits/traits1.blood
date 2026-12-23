@@ -1,0 +1,28 @@
+namespace ex
+
+trait Label {
+    fn label(x: Self) -> str
+}
+
+struct Badge {
+    name: str,
+}
+
+// TODO: Implement `Label` for `Badge` returning `b.name.clone()`.
+impl Label for Badge {
+    fn label(b: Badge) -> str {
+        ""
+    }
+}
+
+fn format_label<T: Label>(item: T) -> str {
+    let out = "["
+    out.push(item.label())
+    out.push("]")
+    out
+}
+
+test "custom trait" {
+    let b = Badge { name: "ok" }
+    assert format_label(b) == "[ok]"
+}

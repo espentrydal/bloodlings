@@ -1,0 +1,10 @@
+namespace ex
+
+// TODO: Add the missing return type `-> u64` and return `n + 1`.
+fn inc(n: u64) {
+    n
+}
+
+test "inc works" {
+    assert inc(4) == 5
+}

@@ -1,0 +1,11 @@
+namespace ex
+
+// TODO: Destructure the tuple `pair` or access `pair.0` and `pair.1` to return their sum.
+fn sum_pair(pair: (u64, u64)) -> u64 {
+    pair.0
+}
+
+test "tuples" {
+    let p: (u64, u64) = (13, 29)
+    assert sum_pair(p) == 42
+}

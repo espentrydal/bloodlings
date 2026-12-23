@@ -1,0 +1,11 @@
+namespace ex.inner
+
+pub fn add(a: u64, b: u64) -> u64 {
+    a + b
+}
+
+namespace ex
+
+test "namespace path" {
+    assert ex.inner.add(20, 22) == 42
+}

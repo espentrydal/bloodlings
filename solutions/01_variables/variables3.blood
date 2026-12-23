@@ -1,0 +1,13 @@
+namespace ex
+
+fn sum_to(n: u64) -> u64 {
+    loop (i: u64 = 1, acc: u64 = 0) {
+        if i > n { break acc }
+        continue(i + 1, acc + i)
+    }
+}
+
+test "sum with loop" {
+    assert sum_to(5) == 15
+    assert sum_to(0) == 0
+}
